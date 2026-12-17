@@ -1,0 +1,60 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Hanken+Grotesk:wght@400;500;600;700&family=Instrument+Serif&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="/css/style.css">
+<title>Log in</title>
+</head>
+<body>
+<main class="wrap">
+  <div class="auth-card">
+    <h1 id="title">Log in</h1>
+    <div class="msg error" id="err" role="alert"></div>
+    <form id="form" novalidate>
+      <div class="field" id="name-field" hidden><label for="name">Name</label><input id="name" name="name" autocomplete="name"></div>
+      <div class="field"><label for="email">Email</label><input id="email" name="email" type="email" autocomplete="email" required></div>
+      <div class="field"><label for="password">Password</label><input id="password" name="password" type="password" autocomplete="current-password" required minlength="8"></div>
+      <button class="btn block" type="submit" id="submit">Log in</button>
+    </form>
+    <p class="switch"><span id="prompt">New here?</span> <button type="button" class="link-btn" id="toggle" style="color:var(--glaze)">Create an account</button></p>
+  </div>
+</main>
+<script src="/js/common.js"></script>
+<script>
+let mode = 'login';
+const params = new URLSearchParams(location.search);
+const next = params.get('next');
+const dest = next && next.startsWith('/') && !next.startsWith('//') ? next : '/';
+
+function setMode(m) {
+  mode = m;
+  const reg = m === 'register';
+  $('#title').textContent = reg ? 'Create account' : 'Log in';
+  $('#submit').textContent = reg ? 'Create account' : 'Log in';
+  $('#name-field').hidden = !reg;
+  $('#prompt').textContent = reg ? 'Already have an account?' : 'New here?';
+  $('#toggle').textContent = reg ? 'Log in' : 'Create an account';
+  $('#password').autocomplete = reg ? 'new-password' : 'current-password';
+  $('#err').textContent = '';
+}
+$('#toggle').onclick = () => setMode(mode === 'login' ? 'register' : 'login');
+if (params.get('mode') === 'register') setMode('register');
+
+$('#form').onsubmit = async (e) => {
+  e.preventDefault();
+  const btn = $('#submit'); btn.disabled = true;
+  try {
+    await api('/auth/' + mode, { method: 'POST', body: {
+      name: $('#name').value, email: $('#email').value, password: $('#password').value } });
+    location.href = dest;
+  } catch (err) {
+    $('#err').textContent = err.message; btn.disabled = false;
+  }
+};
+</script>
+</body>
+</html>

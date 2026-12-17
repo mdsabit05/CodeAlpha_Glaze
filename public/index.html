@@ -1,0 +1,163 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Glaze Ceramics</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Hanken+Grotesk:wght@400;500;600;700&family=Instrument+Serif:ital@0;1&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="/css/style.css">
+</head>
+<body>
+<main>
+  <div class="hero-band">
+    <section class="wrap hero">
+      <div class="hero-copy">
+        <h1>Tableware, thrown by hand, <em>fired</em> in small batches.</h1>
+        <p>Mugs, bowls, plates and vases from a single studio. Every glaze is food-safe and every piece is made to be used daily.</p>
+        <div class="hero-cta">
+          <a class="btn light" href="#range">Shop the range</a>
+          <a class="btn outline-light" href="/wishlist.html">View wishlist</a>
+        </div>
+        <dl class="facts">
+          <div><dt class="num">12</dt><dd>pieces in the range</dd></div>
+          <div><dt class="num">100%</dt><dd>food-safe glazes</dd></div>
+          <div><dt>Free</dt><dd>shipping on every order</dd></div>
+        </dl>
+      </div>
+      <div class="hero-wrap">
+        <div class="hero-art"><img src="/images/hero.jpg" alt="Stoneware bowls and jugs with a sprig of lavender"></div>
+        <div class="hero-badge"><b class="num">From Rs 599</b><span>Espresso cups to serving bowls</span></div>
+      </div>
+    </section>
+  </div>
+
+  <div class="marquee" aria-hidden="true"><div class="marquee-track" id="marquee"></div></div>
+
+  <section class="wrap section" aria-labelledby="cats-title">
+    <div class="section-head">
+      <div><h2 class="section-title" id="cats-title">Shop by category</h2><p class="section-sub">Five shapes, made the same careful way.</p></div>
+    </div>
+    <div class="cats" id="cats"></div>
+  </section>
+
+  <section class="wrap section" aria-labelledby="range">
+    <div class="section-head">
+      <div><h2 class="section-title" id="range">The range</h2><p class="section-sub">Prices in rupees. Free shipping on every order.</p></div>
+    </div>
+    <div class="toolbar">
+      <div class="chips" id="chips" role="group" aria-label="Filter by category"></div>
+      <input class="search" id="search" type="search" placeholder="Search products" aria-label="Search products">
+    </div>
+    <div class="grid" id="grid" aria-live="polite"><p class="empty">Loading products...</p></div>
+  </section>
+
+  <section class="process">
+    <div class="wrap">
+      <div class="process-head">
+        <h2 class="section-title">How each piece is <em>made</em></h2>
+        <p>Three steps, all done in one studio. A piece that fails any of them never reaches the shop.</p>
+      </div>
+      <ol class="steps">
+        <li class="step">
+          <div class="step-img"><img src="/images/ash-serving-bowl.jpg" alt="A thrown white stoneware bowl" loading="lazy"><span class="step-n num">01</span></div>
+          <div class="step-body"><h3>Throw</h3><p>Stoneware clay is thrown on the wheel, then trimmed by hand once it firms up.</p><span class="step-tag">Wheel and hand</span></div>
+        </li>
+        <li class="step">
+          <div class="step-img"><img src="/images/column-vase.jpg" alt="A vase with a deep blue glaze" loading="lazy"><span class="step-n num">02</span></div>
+          <div class="step-body"><h3>Glaze</h3><p>Each piece is dipped in a food-safe glaze. No two pieces take the colour quite the same way.</p><span class="step-tag">Food-safe colour</span></div>
+        </li>
+        <li class="step">
+          <div class="step-img"><img src="/images/ember-mug.jpg" alt="Finished glazed mugs in warm light" loading="lazy"><span class="step-n num">03</span></div>
+          <div class="step-body"><h3>Fire</h3><p>Pieces are fired in small batches, checked for flaws, and packed for delivery.</p><span class="step-tag">Small batches</span></div>
+        </li>
+      </ol>
+    </div>
+  </section>
+
+  <section class="wrap story">
+    <img src="/images/tidewater-mug.jpg" alt="Glazed cups and saucers in a row of colours" loading="lazy">
+    <div>
+      <h2>Made to be used every day</h2>
+      <p>Glaze is a small studio that makes tableware for ordinary mornings. Thick walls keep drinks warm, wide rims are easy to hold, and every piece stacks and washes without fuss.</p>
+      <ul class="perks">
+        <li>Dishwasher and microwave safe</li>
+        <li>Food-safe glazes on every piece</li>
+        <li>Free shipping on every order</li>
+      </ul>
+      <a class="btn" href="#range">Start shopping</a>
+    </div>
+  </section>
+</main>
+<script src="/js/common.js"></script>
+<script>
+const CAT_IMG = { Mugs: 'ember-mug', Bowls: 'ash-serving-bowl', Vases: 'column-vase', Plates: 'salt-side-plate', Planters: 'clay-planter' };
+let all = [], category = '', query = '';
+
+const words = ['Hand-thrown', 'Food-safe glazes', 'Small batches', 'Free shipping', 'Made to be used'];
+$('#marquee').innerHTML = [...words, ...words, ...words, ...words].map((w) => `<span>${w}</span>`).join('');
+
+function card(p) {
+  const tag = p.stock === 0 ? '<span class="tag">Sold out</span>' : p.stock <= 5 ? `<span class="tag low">Only ${p.stock} left</span>` : '';
+  return `<article class="card">
+    <div class="thumb"><a class="thumb-link" href="/product.html?id=${p.id}" aria-label="${esc(p.name)}">${art(p)}</a>${tag}${heartBtn(p.id, p.name)}</div>
+    <div class="card-body">
+      <a class="name-link" href="/product.html?id=${p.id}"><h3>${esc(p.name)}</h3></a>
+      <div class="row"><span>${esc(p.category)}</span><span class="price num">${money(p.price_cents)}</span></div>
+    </div>
+    <button class="btn block" type="button" data-add="${p.id}" ${p.stock === 0 ? 'disabled' : ''}>${p.stock === 0 ? 'Sold out' : 'Add to cart'}</button>
+  </article>`;
+}
+
+function render() {
+  const q = query.toLowerCase();
+  const list = all.filter((p) => (!category || p.category === category) &&
+    (!q || p.name.toLowerCase().includes(q) || p.description.toLowerCase().includes(q)));
+  $('#grid').innerHTML = list.length ? list.map(card).join('') : '<p class="empty">No products match. Clear the search or pick another category.</p>';
+}
+
+function renderChips() {
+  const cats = ['', ...new Set(all.map((p) => p.category))];
+  $('#chips').innerHTML = cats.map((c) =>
+    `<button class="chip" type="button" data-cat="${esc(c)}" aria-pressed="${c === category}">${c || 'All'}</button>`).join('');
+}
+
+function renderCats() {
+  const names = [...new Set(all.map((p) => p.category))];
+  $('#cats').innerHTML = names.map((c) => {
+    const n = all.filter((p) => p.category === c).length;
+    return `<button class="cat" type="button" data-cat="${esc(c)}">
+      <img src="/images/${CAT_IMG[c] || 'hero'}.jpg" alt="" loading="lazy">
+      <span class="cat-label"><b>${esc(c)}</b><small class="num">${n} ${n === 1 ? 'piece' : 'pieces'}</small></span></button>`;
+  }).join('');
+}
+
+(async () => {
+  try {
+    all = await api('/products');
+    renderCats(); renderChips(); render();
+  } catch (e) {
+    $('#grid').innerHTML = `<p class="empty">${esc(e.message)} Check that the server is running.</p>`;
+  }
+  $('#cats').addEventListener('click', (e) => {
+    const b = e.target.closest('.cat'); if (!b) return;
+    category = b.dataset.cat; renderChips(); render();
+    $('#range').scrollIntoView({ behavior: 'smooth' });
+  });
+  $('#chips').addEventListener('click', (e) => {
+    const b = e.target.closest('.chip'); if (!b) return;
+    category = b.dataset.cat; renderChips(); render();
+  });
+  $('#search').addEventListener('input', (e) => { query = e.target.value.trim(); render(); });
+  $('#grid').addEventListener('click', (e) => {
+    const btn = e.target.closest('[data-add]'); if (!btn) return;
+    const id = +btn.dataset.add, p = all.find((x) => x.id === id);
+    const inCart = (Cart.get().find((i) => i.productId === id) || {}).quantity || 0;
+    if (inCart >= p.stock) { toast('You already have all ' + p.stock + ' in your cart'); return; }
+    Cart.add(id, 1); toast(p.name + ' added to cart');
+  });
+})();
+</script>
+</body>
+</html>

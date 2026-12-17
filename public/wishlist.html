@@ -1,0 +1,44 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Hanken+Grotesk:wght@400;500;600;700&family=Instrument+Serif&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="/css/style.css">
+<title>Your wishlist</title>
+</head>
+<body>
+<main class="wrap"><h1 class="page-title">Your wishlist</h1><div class="grid" id="grid" style="padding-top:8px"></div></main>
+<script src="/js/common.js"></script>
+<script>
+let all = [];
+function card(p) {
+  return `<article class="card">
+    <div class="thumb"><a class="thumb-link" href="/product.html?id=${p.id}" aria-label="${esc(p.name)}">${art(p)}</a>${p.stock === 0 ? '<span class="tag">Sold out</span>' : ''}${heartBtn(p.id, p.name)}</div>
+    <div class="card-body"><a class="name-link" href="/product.html?id=${p.id}"><h3>${esc(p.name)}</h3></a>
+    <div class="row"><span>${esc(p.category)}</span><span class="price num">${money(p.price_cents)}</span></div></div>
+    <button class="btn block" type="button" data-add="${p.id}" ${p.stock === 0 ? 'disabled' : ''}>${p.stock === 0 ? 'Sold out' : 'Add to cart'}</button>
+  </article>`;
+}
+function render() {
+  const ids = Wishlist.get();
+  const list = ids.map((id) => all.find((p) => p.id === id)).filter(Boolean);
+  $('#grid').innerHTML = list.length ? list.map(card).join('') : '<p class="empty">Nothing saved yet. Tap the heart on any product to keep it here. <a href="/">Browse the shop</a>.</p>';
+}
+(async () => {
+  try { all = await api('/products'); } catch (e) { $('#grid').innerHTML = `<p class="empty">${esc(e.message)}</p>`; return; }
+  render();
+  // A removed item stays visible until the page reloads, so it can be restored by mistake-tap.
+  $('#grid').addEventListener('click', (e) => {
+    const btn = e.target.closest('[data-add]'); if (!btn) return;
+    const id = +btn.dataset.add, p = all.find((x) => x.id === id);
+    const inCart = (Cart.get().find((i) => i.productId === id) || {}).quantity || 0;
+    if (inCart >= p.stock) { toast('You already have all ' + p.stock + ' in your cart'); return; }
+    Cart.add(id, 1); toast(p.name + ' added to cart');
+  });
+})();
+</script>
+</body>
+</html>

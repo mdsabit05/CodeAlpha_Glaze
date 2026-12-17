@@ -1,0 +1,14 @@
+name = "glaze-store"
+main = "worker/index.js"
+compatibility_date = "2025-01-01"
+
+# Static site (public/) is served directly; only /api/* runs the Worker.
+[assets]
+directory = "./public"
+binding = "ASSETS"
+run_worker_first = ["/api/*"]
+
+[[d1_databases]]
+binding = "DB"
+database_name = "glaze-db"
+database_id = "aba95322-0b53-4efa-b3be-4eb6a529389e"

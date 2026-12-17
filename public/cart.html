@@ -1,0 +1,133 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Hanken+Grotesk:wght@400;500;600;700&family=Instrument+Serif&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="/css/style.css">
+<title>Your cart</title>
+</head>
+<body>
+<main class="wrap" id="main"><h1 class="page-title">Your cart</h1><p>Loading...</p></main>
+<script src="/js/common.js"></script>
+<script>
+let products = {};
+
+async function load() {
+  const items = Cart.get();
+  const main = $('#main');
+  if (!items.length) {
+    main.innerHTML = '<h1 class="page-title">Your cart</h1><p>Your cart is empty. <a href="/">Browse the shop</a>.</p><div style="height:64px"></div>';
+    return;
+  }
+  const list = await Promise.all(items.map((i) => api('/products/' + i.productId).catch(() => null)));
+  products = {};
+  list.forEach((p) => { if (p) products[p.id] = p; });
+  // Drop items that no longer exist; clamp to stock.
+  const clean = items.filter((i) => products[i.productId]);
+  if (clean.length !== items.length) Cart.save(clean);
+  draw(clean);
+}
+
+function draw(items) {
+  const main = $('#main');
+  if (!items.length) return load();
+  const subtotal = items.reduce((s, i) => s + products[i.productId].price_cents * i.quantity, 0);
+  const problem = items.find((i) => products[i.productId].stock < i.quantity);
+  const count = items.reduce((n, i) => n + i.quantity, 0);
+  main.innerHTML = `
+    <div class="cart-head">
+      <div><h1 class="page-title">Your cart</h1><p class="cart-sub">${count} ${count === 1 ? 'item' : 'items'} ready to ship</p></div>
+      <ol class="stepper" aria-label="Checkout progress">
+        <li class="on"><span>1</span>Cart</li><li class="on"><span>2</span>Details</li><li><span>3</span>Done</li>
+      </ol>
+    </div>
+    <div class="two-col">
+      <div>
+        <div class="lines">${items.map((i) => {
+          const p = products[i.productId];
+          const short = p.stock < i.quantity;
+          return `<article class="line">
+            <a class="thumb" href="/product.html?id=${p.id}">${art(p)}</a>
+            <div class="line-info">
+              <span class="line-cat">${esc(p.category)}</span>
+              <h3><a href="/product.html?id=${p.id}">${esc(p.name)}</a></h3>
+              <span class="num line-each">${money(p.price_cents)} each</span>
+              ${short ? `<div class="stock out">${p.stock === 0 ? 'Sold out' : 'Only ' + p.stock + ' left'}. Lower the quantity or remove it.</div>` : ''}
+            </div>
+            <div class="line-side">
+              <div class="total num">${money(p.price_cents * i.quantity)}</div>
+              <span class="qty" role="group" aria-label="Quantity for ${esc(p.name)}">
+                <button type="button" data-dec="${p.id}" aria-label="Decrease quantity">&minus;</button>
+                <output class="num">${i.quantity}</output>
+                <button type="button" data-inc="${p.id}" aria-label="Increase quantity">+</button>
+              </span>
+              <button type="button" class="link-btn" data-rm="${p.id}">Remove</button>
+            </div>
+          </article>`;
+        }).join('')}</div>
+        <a class="back-link" href="/">&larr; Continue shopping</a>
+      </div>
+      <aside class="panel dark">
+        <h2>Order summary</h2>
+        <div class="sum-row"><span>Subtotal</span><span class="num">${money(subtotal)}</span></div>
+        <div class="sum-row"><span>Shipping</span><span class="free">Free</span></div>
+        <div class="sum-row big"><span>Total</span><span class="num">${money(subtotal)}</span></div>
+        <div id="checkout"></div>
+        <ul class="assure"><li>Free shipping on every order</li><li>Food-safe, dishwasher-safe pieces</li><li>Packed carefully in recycled paper</li></ul>
+      </aside>
+    </div>`;
+  drawCheckout(!!problem);
+}
+
+function drawCheckout(blocked) {
+  const box = $('#checkout');
+  const user = window.currentUser;
+  if (user === undefined) return; // header not ready yet; user-ready will call again
+  if (!user) {
+    box.innerHTML = '<p style="margin:20px 0 12px;color:var(--muted)">Log in or create an account to place your order. Your cart will be kept.</p><a class="btn block" href="/login.html?next=/cart.html">Log in to check out</a>';
+    return;
+  }
+  box.innerHTML = `<form id="order-form" novalidate>
+    <div class="msg error" id="err" role="alert"></div>
+    <div class="field"><label for="sname">Full name</label><input id="sname" name="name" autocomplete="name" value="${esc(user.name)}" required></div>
+    <div class="field"><label for="saddr">Shipping address</label><textarea id="saddr" name="address" rows="3" autocomplete="street-address" required></textarea></div>
+    <button class="btn block" type="submit" ${blocked ? 'disabled' : ''}>Place order</button>
+  </form>`;
+  $('#order-form').onsubmit = async (e) => {
+    e.preventDefault();
+    const btn = e.target.querySelector('button'); btn.disabled = true;
+    try {
+      const order = await api('/orders', { method: 'POST', body: {
+        items: Cart.get(),
+        shippingName: $('#sname').value, shippingAddress: $('#saddr').value } });
+      Cart.clear();
+      $('#main').innerHTML = `<div class="confirm">
+        <h1>Thank you, order #${order.id} is in.</h1>
+        <p>We're packing your order now. Total charged: <strong class="num">${money(order.total_cents)}</strong>. You can follow it under Orders.</p>
+        <a class="btn" href="/orders.html">View my orders</a></div>`;
+    } catch (err) {
+      if (err.status === 401) { location.href = '/login.html?next=/cart.html'; return; }
+      $('#err').textContent = err.message; btn.disabled = false;
+      if (err.status === 409) load();
+    }
+  };
+}
+
+$('#main').addEventListener('click', (e) => {
+  const t = e.target.closest('button'); if (!t) return;
+  const items = Cart.get();
+  const id = +(t.dataset.inc || t.dataset.dec || t.dataset.rm);
+  if (!id) return;
+  const it = items.find((i) => i.productId === id); if (!it) return;
+  if (t.dataset.inc) Cart.set(id, Math.min(it.quantity + 1, products[id].stock || 1));
+  if (t.dataset.dec) Cart.set(id, it.quantity - 1);
+  if (t.dataset.rm) Cart.set(id, 0);
+  draw(Cart.get());
+});
+document.addEventListener('user-ready', () => { if ($('#checkout')) drawCheckout(false); load(); });
+</script>
+</body>
+</html>

@@ -1,0 +1,65 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Hanken+Grotesk:wght@400;500;600;700&family=Instrument+Serif&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="/css/style.css">
+<title>Your orders</title>
+</head>
+<body>
+<main class="wrap" id="main">
+  <div class="orders-head">
+    <h1 class="page-title">Your orders</h1>
+    <div class="order-stats" id="stats"></div>
+  </div>
+  <div id="list"><p>Loading...</p></div>
+  <div style="height:64px"></div>
+</main>
+<script src="/js/common.js"></script>
+<script>
+const STEPS = ['Placed', 'Packed', 'Shipped', 'Delivered'];
+const STEP_AT = { processing: 1, packed: 1, shipped: 2, delivered: 3 };
+
+function tracker(status) {
+  const at = STEP_AT[status] ?? 1;
+  return '<ol class="track" aria-label="Order progress">' + STEPS.map((s, i) =>
+    '<li class="' + (i < at ? 'done' : i === at ? 'now' : '') + '"><span class="dot">' + (i < at ? '&#10003;' : i + 1) + '</span>' + s + '</li>').join('') + '</ol>';
+}
+
+function orderCard(o) {
+  const date = new Date(o.created_at).toLocaleDateString(undefined, { year: 'numeric', month: 'short', day: 'numeric' });
+  const qty = o.items.reduce((n, i) => n + i.quantity, 0);
+  return '<article class="order-card">' +
+    '<header class="oc-head">' +
+      '<div><span class="k">Order</span><h2 class="num">#' + o.id + '</h2></div>' +
+      '<div><span class="k">Placed</span><b>' + date + '</b></div>' +
+      '<div><span class="k">Ship to</span><b>' + esc(o.shipping_name) + '</b></div>' +
+      '<span class="status">' + esc(o.status[0].toUpperCase() + o.status.slice(1)) + '</span>' +
+    '</header>' +
+    tracker(o.status) +
+    '<ul class="oc-items">' + o.items.map((i) =>
+      '<li><a class="thumb" href="/product.html?id=' + i.productId + '">' + art({ image: i.image, shape: i.shape || 'bowl', color: i.color || '#2b4cd6', name: i.name }) + '</a>' +
+      '<div class="oi-info"><a href="/product.html?id=' + i.productId + '">' + esc(i.name) + '</a><span class="num">' + money(i.unitPriceCents) + ' &times; ' + i.quantity + '</span></div>' +
+      '<b class="num">' + money(i.unitPriceCents * i.quantity) + '</b></li>').join('') + '</ul>' +
+    '<footer class="oc-foot"><span>' + qty + (qty === 1 ? ' item' : ' items') + ' &middot; Free shipping</span><span class="oc-total">Total <b class="num">' + money(o.total_cents) + '</b></span></footer>' +
+  '</article>';
+}
+
+document.addEventListener('user-ready', async (e) => {
+  if (!e.detail) { location.href = '/login.html?next=/orders.html'; return; }
+  try {
+    const orders = await api('/orders');
+    const spent = orders.reduce((s, o) => s + o.total_cents, 0);
+    $('#stats').innerHTML = orders.length
+      ? '<div><b class="num">' + orders.length + '</b><span>' + (orders.length === 1 ? 'order' : 'orders') + '</span></div><div><b class="num">' + money(spent) + '</b><span>spent so far</span></div>'
+      : '';
+    $('#list').innerHTML = orders.length ? orders.map(orderCard).join('') :
+      '<div class="orders-empty"><h2>No orders yet</h2><p>When you place an order it will show up here with its progress.</p><a class="btn" href="/">Start shopping</a></div>';
+  } catch (err) { $('#list').innerHTML = '<p>' + esc(err.message) + '</p>'; }
+});
+</script>
+</body>
+</html>

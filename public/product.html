@@ -1,0 +1,67 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Product details</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Hanken+Grotesk:wght@400;500;600;700&family=Instrument+Serif&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="/css/style.css">
+</head>
+<body>
+<main class="wrap" id="main"><p class="crumbs">Loading...</p></main>
+<script src="/js/common.js"></script>
+<script>
+(async () => {
+  const id = new URLSearchParams(location.search).get('id');
+  const main = $('#main');
+  try {
+    const p = await api('/products/' + encodeURIComponent(id));
+    document.title = p.name + ' | Glaze Ceramics';
+    const out = p.stock === 0;
+    const stockText = out ? 'Sold out' : p.stock <= 5 ? `Only ${p.stock} left` : 'In stock';
+    main.innerHTML = `
+      <p class="crumbs"><a href="/">Shop</a> / ${esc(p.category)}</p>
+      <article class="product">
+        <div class="thumb">${art(p)}</div>
+        <div>
+          <h1>${esc(p.name)}</h1>
+          <div class="price num">${money(p.price_cents)}</div>
+          <p>${esc(p.description)}</p>
+          <ul class="specs">${p.details.map((d) => `<li>${esc(d)}</li>`).join('')}</ul>
+          <div class="buy">
+            <div class="qty" role="group" aria-label="Quantity">
+              <button type="button" id="minus" aria-label="Decrease quantity">&minus;</button>
+              <output id="q" class="num" aria-live="polite">1</output>
+              <button type="button" id="plus" aria-label="Increase quantity">+</button>
+            </div>
+            <button class="btn" id="add" type="button" ${out ? 'disabled' : ''}>${out ? 'Sold out' : 'Add to cart'}</button>
+            ${heartBtn(p.id, p.name)}
+          </div>
+          <div class="stock ${out ? 'out' : p.stock <= 5 ? 'low' : ''}">${stockText}</div>
+          <div class="msg ok" id="added" role="status" style="margin-top:16px"></div>
+        </div>
+      </article>`;
+    let qty = 1;
+    const max = Math.min(p.stock, 99) || 1;
+    const q = $('#q');
+    $('#minus').onclick = () => { qty = Math.max(1, qty - 1); q.textContent = qty; };
+    $('#plus').onclick = () => { qty = Math.min(max, qty + 1); q.textContent = qty; };
+    $('#add').onclick = () => {
+      const inCart = (Cart.get().find((i) => i.productId === p.id) || {}).quantity || 0;
+      if (inCart + qty > p.stock) {
+        const m = $('#added'); m.className = 'msg error';
+        m.textContent = `You already have ${inCart} in your cart. Only ${p.stock} available.`; return;
+      }
+      Cart.add(p.id, qty);
+      const m = $('#added'); m.className = 'msg ok';
+      m.innerHTML = `Added ${qty} to your cart. <a href="/cart.html">View cart</a>`;
+    };
+  } catch (e) {
+    main.innerHTML = `<p class="crumbs"><a href="/">Shop</a></p><h1 class="page-title">Product not found</h1><p>${esc(e.message)} <a href="/">Back to the shop</a>.</p>`;
+  }
+})();
+</script>
+</body>
+</html>
